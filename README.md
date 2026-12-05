@@ -17,6 +17,17 @@ The final evaluation was **completed once on 21 November 2026**, using a separat
 
 Immediate replies are meaningfully predictable, while longer-term damage changes remain weakly predictable. Primary improvements at 2 and 4 plies have confidence intervals containing zero; improvements at 6 and 10 plies are positive but small. These are predictive associations, not causal explanations. UltraBullet results are a small-sample limitation, not a finding. Complete metrics, paired game-cluster confidence intervals and limitations are in the [final report](final_evaluation/REPORT.md).
 
+The following descriptive shares use all **3,380 test mistakes from 955 games**, including the existing terminal-result horizon targets. Define the unclipped retention ratio as `R_h = remaining_damage_h / initial_damage`.
+
+| Subsequent plies | Mostly recovered: R <0.25 | Partially persistent: 0.25 <=R <0.75 | Strongly persistent: 0.75 <=R <=1.25 | Worsened: R >1.25 |
+| --- | ---: | ---: | ---: | ---: |
+| 2 | 18.25% | 9.64% | 59.94% | 12.16% |
+| 4 | 24.17% | 9.32% | 49.85% | 16.66% |
+| 6 | 26.86% | 9.14% | 43.49% | 20.50% |
+| 10 | 30.38% | 7.66% | 38.20% | 23.76% |
+
+The upper category boundary was revised from **1.0 to 1.25 on 5 December 2026**, after final testing, for descriptive reporting in the paper. The revised strongly persistent bin permits up to 25% additional damage. This reporting change leaves the numeric regression targets, the immediate retention threshold of 0.75, the probability cutoff of 0.5, all fitted models and performance results unchanged. The historical freeze and original category tables retain their 1.0 boundary. See [METHODOLOGY.md](METHODOLOGY.md) for both definitions and their scope.
+
 ## Two results notebooks
 
 - [chess_development_results.ipynb](chess_development_results.ipynb): development validation, baseline and feature comparisons, and exploratory analyses. Validation groups mistakes by game; player-disjoint checks are reported separately.
@@ -34,9 +45,20 @@ Dataset CSVs are kept locally rather than published in this repository. Their pa
 | `dataset_exports/train_ten_ply_four_archives.csv` | 15,953 / 4,485 | Matched 10-ply LightGBM comparison, with and without the Maia-2 probability. |
 | `dataset_exports/train_immediate_reply_four_archives.csv` | 15,851 / 4,472 | Immediate-reply LightGBM comparison, with and without Maia-2, and the majority/prevalence reference. Excludes 102 missing development replies. |
 | `dataset_exports/test_features.csv` | 3,380 / 955 | Frozen March 2025 inputs for all final comparisons. |
+| `dataset_exports/test_labels.csv` | 3,380 / 955 | Separate observed horizon targets and immediate labels, aligned to features by `row_id`; labels are never predictors. |
 
+Immediate test evaluation excludes 24 mistakes with missing actual replies, leaving **3,356 mistakes from 951 games**. The 955-game denominator applies to the full test cohort and regression analyses. In the five-archive development cohort, 23,023 actual replies are valid and 144 are missing; the four-archive immediate comparison uses the smaller cohort listed above.
 
 Training CSVs contain identifiers, approved predictors and targets. The [frozen model configuration](freeze/approved_models.json) specifies the predictors; target and identifier columns are not model inputs.
+
+Overlapping development processing ranges produced 510 repeated entries in intermediate CSVs: 23,677 entries became 23,167 unique mistake observations after retaining the first `(source_pgn, game_index, ply)` entry. This was an extraction/merge overlap in our processing, not a finding that the original Lichess source contained 510 duplicate observations. Independent mistakes sharing the same FEN were retained. Games are identified by verified `site` and kept separate across training and validation partitions.
+
+## Scope and limitations
+
+- The test data are a supplied **partial March 2025 extract**, not the full monthly archive. Original PGN sampling ranges, extraction command and core engine binary identity were not independently recorded. New reply and MultiPV analyses use the pinned Stockfish 19 depth-18 procedure.
+- The time-control mix differs: Rapid accounts for **3.79% of development versus 15.68% of test mistakes**, and Classical for **13.70% versus 0.06%**. Test UltraBullet contains only **40 mistakes / 9 games**. These cohort differences and small groups limit generalization.
+- Development includes **69 correspondence mistakes / 21 games**: 46 mistakes in 2017, five in February 2018 and 18 in February 2019. Both clock fields, initial time and increment are missing on these rows; they account for all development missing clock values. Regression preprocessing uses training-fitted median imputation and missing indicators, rather than treating day-based clocks as seconds. The four-archive subset includes 51 correspondence mistakes / 14 games; test contains none.
+- Maia-2 is an external pretrained policy with no live-clock input. Its individual training membership is not independently audited. Engine evaluations are finite-search estimates; PGN results used for post-end horizon targets cannot distinguish abandonment or disconnection. Bootstrap intervals condition on fitted predictions and are unadjusted for repeated comparisons.
 
 ## Code and execution records
 
